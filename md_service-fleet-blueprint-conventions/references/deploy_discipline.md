@@ -31,6 +31,13 @@ The reference implementations are `assets/z_setup_deploy.sh.template` (the entry
 Optionally, before step 2: **source a gitignored `local_$(basename $(pwd)).env`** so local overrides win
 and CI can supply the same variables directly. Never credentials in that file.
 
+## Deploys are started by hand, never automatically
+
+Every pipeline has **`trigger: none`** and **`pr: none`**: no branch or path trigger, no schedule, no
+GitHub Actions workflow that deploys on push. A deploy runs only when someone starts it. Never add an
+automatic trigger, and check the trigger before merging to `main` (a CI trigger turns a merge, even a
+docs-only one, into a deploy).
+
 ## Two modes, one body
 
 Worth having, and sharing **one body** so prod cannot drift from beta — prod is the mode used least, so it
