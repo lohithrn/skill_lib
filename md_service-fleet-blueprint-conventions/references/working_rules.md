@@ -27,6 +27,10 @@ relevant ones at the **top** of any plan.
    loosest value, or the same value in every branch, is **deliberate headroom** — a feature. "You
    collapsed X into one value" is not a finding. A real finding breaks the system as designed or
    forecloses a path being kept open. When unsure whether something is intentional, **ask**.
+   **Pre-existing behaviour is not a bug of the change.** Anything that already existed before the
+   change under review, especially what the running system depends on, is **mentioned, not fixed**:
+   list it under "pre-existing, for the owner", never as a finding against the change, and never
+   change it unless the owner asks.
 
 ## Applying them to a diff
 

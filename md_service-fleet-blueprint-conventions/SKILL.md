@@ -72,7 +72,7 @@ that has to be destroyed to be renamed.
 
 These eight hold in every repo, in both arcs, including the ones that predate the rest of this
 document. A breach of one of these is a finding; everything else is a suggestion. The build arc adds
-nine more that apply while writing — they are in `references/blueprint-standard.md`
+ten more that apply while writing — they are in `references/blueprint-standard.md`
 §The non-negotiables, and they are not optional either.
 
 **Which code each one binds.** `all code` = a breach is a finding in any repo, however old.
@@ -92,7 +92,7 @@ there is noise. Per-resource exemptions are in `references/resource_catalog.md`.
 
 1. **Nothing derived is hardcoded.** The service name comes from the repo folder name. Resource
    names come from `prefix`. Account ids come from one file. Outbound URLs come from
-   `urls.{env}.yaml`. Secrets come from Secrets Manager or the environment. A hardcoded name is a
+   `urls.{env}.yaml`. Secrets come from the ADO library group `HIREKO` as environment variables, never AWS Secrets Manager. A hardcoded name is a
    service that breaks the day the repo moves, and it breaks in the wrong environment.
 2. **Names are composed in exactly one place** — `infra/terraform/naming.tf`, one `locals` entry per
    resource. Every `.tf` reads `local.<name>` and never re-spells the rule. Re-spelling it means the
@@ -175,6 +175,8 @@ Say no, in one line, with the rule, to each of these:
 | ISO timestamps in a new table | no — non-negotiable 6 |
 | RDS, Aurora, a NAT gateway or always-on compute | not without a stated monthly cost and an explicit yes |
 | truncating a runtime-composed name to fit a cap | no — it merges two tenants onto one resource and destroys the isolation |
+| new API Gateway / Lambda terraform instead of the fleet modules (e.g. hand-written `aws_apigatewayv2_*` routes), or URLs built in loops/locals or kept outside `main.tf` / `outputs.tf` | no — build non-negotiable 10, in **every** repo including integration proxies (Slack, Teams); copy `api_gateway/` and `lambdas/` from a sibling and list every URL written in full in `main.tf` `api_config` |
+| AWS Secrets Manager (`aws_secretsmanager_*`, `secretsmanager` calls), SSM SecureString as a substitute, or a token written back after each use | no, never: secrets live in the ADO library group `HIREKO` as `HIREKO_<STAGE>_<NAME>`, mapped with `env:` into the deploy and passed as Lambda environment variables; a bad or missing key fails the deploy |
 | a `REPLACE_` placeholder filled with a plausible-looking guess | no — build gate; leave it and name it in the reply |
 
 ---
@@ -193,6 +195,7 @@ which adds the template-fidelity and placeholder rows.
 - [ ] `Decimal` converted once, at the DynamoDB boundary
 - [ ] Every runtime-created per-tenant resource has a delete path
 - [ ] Lambdas only
+- [ ] `module "apigateway"` with every URL in `main.tf` `config`; `api_gateway/` + `lambdas/` copied from a sibling; outputs in `outputs.tf`
 - [ ] Files **< 250** lines, methods **< 25** lines, nesting **≤ 2** — with a test enforcing it
 - [ ] Comment lines **≤** code lines in every `.tf`
 - [ ] Deploy: tests gate the zip, account asserted, exit code propagated, real URL printed

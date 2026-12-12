@@ -73,6 +73,33 @@ infra shape into a lambda service.
 Rows that carried nothing after sanitizing — the several repos whose only note was "standard shape" —
 were deleted rather than shipped as placeholders.
 
+## The MCP and agent system, by role
+
+Each repo in this system states its own role, relationships and guardrails in a **"Where this repo
+fits"** section of its `AGENTS.md`, and all of them link one canonical relationships document (kept in
+the integration-boundary auth service). Keep that section current when a repo's role changes.
+
+| Role a repo plays | Holds | Must never |
+|---|---|---|
+| the integration-boundary OAuth server | per-tenant sign-in issuers, token wrapping, and the **only** any-tenant MCP entry point (`…/tenant/alltenants/…`), which forwards to the tenant-scoped service with the tenant in the URL | store sessions or tokens; hold business logic; forward to anything but the configured template plus a validated tenant |
+| the tenant-scoped MCP facade | MCP + REST over internal services, `…/stage/{stage}/tenant/{tenant}/…` only (a REST API and an HTTP API for remote apps) | serve a URL without a tenant; work out a tenant from a token; run an OAuth server |
+| the local MCP router plugin (private source) | plugin source, per-harness package inputs, its deploy and the pipeline that publishes to the public repo | put deployment code, Terraform, secrets or internal URLs into a published package |
+| the generated public distribution repo | **only** the bare-minimum marketplace package, one branch per harness and stage | hold Terraform, deploy scripts, pipelines, secrets or internal endpoints; be edited by hand (every publish replaces the branch) |
+| the chat-integration backend | the Slack/Teams agent, worker and queues, serving its own `…/tenant/alltenants/…` integration routes | call a tenant-scoped service without the tenant in the URL; write the chat apps' secrets |
+| the client-only app-definition repos (Slack, Teams) | app manifests, marketplace copy, the credentials secret | hold runtime or behaviour code (it lives in the backend) |
+| the device-login host (the recruiter site) | the sign-in pages every plugin and the OAuth server send recruiters to | commit sign-in URLs into source (they are stamped at deploy) |
+
+Three rules hold across the system:
+
+- **Private builds, public receives.** Code, Terraform and deployment live in a private repo. A public
+  repo receives only generated, scanned packages, written by the private repo's pipeline; anything a
+  public branch must carry (a notice, a README) is authored in the private repo's package inputs.
+- **The any-tenant exception lives only at integration boundaries.** Only integration-boundary services
+  (the OAuth server, the chat backend) serve `alltenants` routes. Every call they make into a
+  tenant-scoped service names the tenant in the URL.
+- **Canonical and copies.** A contract shared by several repos (e.g. the device-login contract) has one
+  canonical copy in its owner repo; other repos keep exact copies and a test that says what to update.
+
 ## Convention spread (measured)
 
 | Convention | Repos |

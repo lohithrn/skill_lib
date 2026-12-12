@@ -53,6 +53,34 @@ a harness that teaches you the unauthenticated path works.
 
 ## The `api_gateway` module
 
+**It already exists — copy it, never write a new one.** Every repo copies `api_gateway/` from a sibling
+(UrlShortner holds the hardened version) and declares **every URL in root `main.tf`**:
+
+```hcl
+locals {
+  api_config = [
+    {
+      "http_method"   = ["POST"],
+      "path"          = "/${local.project_slug}/stage/{stage}/tenant/{tenant}/shorten",
+      "function_name" = module.lambda_getOrCreateShortURL.lambda_name
+      "description"   = "Create Short URL API"
+    },
+  ]
+}
+
+module "apigateway" {
+  source        = "./api_gateway"
+  rest_api_name = local.api_name
+  config        = local.api_config
+  stage_name    = var.environment
+}
+```
+
+A repo whose URLs are not in that list is an anti-pattern, not a variant. The only argued exception is
+the module's *inside*, never its call site: HirekoMcpOAuthService must answer RFC 8414 at the host root,
+so its `api_gateway/` is an HTTP API on `$default` behind the same `rest_api_name` / `config` /
+`stage_name` interface.
+
 Both generations build the REST API from an **OpenAPI `body`** with `put_rest_api_mode = "overwrite"`
 and `prevent_destroy`, then read the created resources back with **`data` sources** to attach methods —
 so adding a route is one entry in `config`, not a new resource block.

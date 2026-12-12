@@ -78,6 +78,17 @@ is a resource that has to be destroyed to be renamed.
    IAM answers a too-long name at **apply**, after a clean plan, halfway through the deploy.
 9. **Lambdas, and the cheapest thing that meets the need.** Any RDS/Aurora/NAT/always-on is flagged with a
    monthly cost and needs an explicit yes.
+10. **The fleet's terraform modules and patterns already exist — copy them, never write new ones.**
+    Copy `infra/terraform/api_gateway/` and `infra/terraform/lambdas/` (each `main.tf` / `variables.tf` /
+    `outputs.tf`) from a sibling repo — UrlShortner holds the hardened `api_gateway`. **Every public URL is
+    declared in root `main.tf`** as a `locals { api_config = [...] }` list (`http_method`, `path`,
+    `function_name`, `description`) handed to `module "apigateway" { source = "./api_gateway",
+    rest_api_name, config, stage_name }`. Outputs go in `outputs.tf`, never `main.tf`. A route table, a
+    lambda or a role written somewhere else is an anti-pattern: nobody finds the URLs, and the next fleet
+    fix misses this repo. The one argued exception: a service that must answer at the host root (an
+    OAuth issuer serving RFC 8414 `/.well-known/...`) keeps this exact call site and `config` shape, but
+    the module is an HTTP API on `$default` inside, because a REST API's URLs always start with the stage
+    — HirekoMcpOAuthService is the reference.
 
 ---
 
@@ -98,6 +109,7 @@ is a resource that has to be destroyed to be renamed.
 - [ ] No hardcoded service name, account id, URL or secret anywhere — and ideally not in `test/`
 - [ ] Every resource name comes from `naming.tf` and follows `<prefix>_<resource_role>_<company>`
 - [ ] Every name in a capped namespace is asserted under **64** at plan time
+- [ ] `api_gateway/` and `lambdas/` copied from a sibling; every URL in `main.tf` `api_config`; outputs in `outputs.tf`
 - [ ] Deploy script is one self-contained command, login included
 - [ ] Tests gate the deploy; the account is asserted before mutation
 - [ ] `terraform apply`'s exit code is the script's exit code
